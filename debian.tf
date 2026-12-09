@@ -222,12 +222,13 @@ resource "proxmox_virtual_environment_vm" "servers" {
     dns {
       servers = ["94.140.14.14", "78.88.8.8"]
     }
+  }
 
     # Защита: не пересоздавать работающую ВМ, если позже поменяется пароль в cloud-init
-    lifecycle {
+  lifecycle {
       ignore_changes = [
-        initialization,
-      ]
-    }
+      initialization,
+    ]
   }
 }
+
