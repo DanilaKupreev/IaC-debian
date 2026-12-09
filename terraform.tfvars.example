@@ -1,0 +1,4 @@
+proxmox_endpoint      = "https://IP_PROXMOX:8006/"
+proxmox_api_token     = "root@pam!terraform=xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx"
+proxmox_root_password = "пароль_от_root_proxmox"
+vm_password           = "сложный_пароль_для_вм"

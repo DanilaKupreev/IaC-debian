@@ -16,24 +16,22 @@ terraform {
 }
 
 provider "proxmox" {
-  # Адрес веб-интерфейса Proxmox (обязательно с https:// и портом :8006)
-  endpoint = "https://IP_PROXMOX:8006/"
+  # Адрес веб-интерфейса Proxmox берется из файла terraform.tfvars
+  endpoint = var.proxmox_endpoint
 
-  # API-токен в формате: пользователь@область!имя_токена=секретный_ключ
-  api_token = "terraform@pve!tf-token=xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx"
+  # API-токен берется из файла terraform.tfvars
+  api_token = var.proxmox_api_token
 
   # Пропуск проверки самоподписанного SSL-сертификата Proxmox
   insecure = true
 
-  # SSH-доступ к хосту Proxmox (нужен провайдеру bpg для скачивания файлов и cloud-init)
+  # SSH-доступ к хосту Proxmox по паролю из файла terraform.tfvars
   ssh {
-    agent = true
-    # Если без ssh-agent, указать пароль или приватный ключ явно:
-    # username = "root"
-    # password = "пароль_root"
+    agent    = false
+    username = "root"
+    password = var.proxmox_root_password
   }
 }
-
 
 # ==============================================================================
 # 2. ИСТОЧНИК ДАННЫХ (DATA SOURCE) — ПОЛУЧЕНИЕ СПИСКА НОД PROXMOX
@@ -122,11 +120,23 @@ resource "proxmox_virtual_environment_file" "cloud_config" {
     # Имя файла, под которым он сохранится в папке /var/lib/vz/snippets/ на Proxmox
     file_name = "debian-ssh-password.yaml"
 
-    # Содержимое конфига cloud-init. Строка `#cloud-config` в самом начале обязательна!
-    # Директива `ssh_pwauth: true` включает PasswordAuthentication yes в конфиге SSH.
+    # Когда в ВМ указан user_data_file_id, Proxmox берет пользователя и пароль
+    # именно из этого YAML-файла, а не из блока user_account.
     data = <<-EOF
       #cloud-config
       ssh_pwauth: true
+      package_update: true
+      packages:
+        - qemu-guest-agent
+      runcmd:
+        - systemctl enable --now qemu-guest-agent
+      users:
+        - name: debian
+          sudo: ALL=(ALL) NOPASSWD:ALL
+          groups: users, admin
+          shell: /bin/bash
+          lock_passwd: false
+          plain_text_passwd: "${var.vm_password}"
     EOF
   }
 }
@@ -213,12 +223,11 @@ resource "proxmox_virtual_environment_vm" "servers" {
       servers = ["94.140.14.14", "78.88.8.8"]
     }
 
-    # Настройка учетной записи администратора
-    user_account {
-      # Имя пользователя (создается с правами sudo без запроса пароля)
-      username = "debian"
-      # Пароль для входа по SSH и через веб-консоль Proxmox
-      password = "Ваш_Сложный_Пароль_123"
+    # Защита: не пересоздавать работающую ВМ, если позже поменяется пароль в cloud-init
+    lifecycle {
+      ignore_changes = [
+        initialization,
+      ]
     }
   }
 }
