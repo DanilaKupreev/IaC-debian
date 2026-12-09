@@ -46,9 +46,38 @@ vm_password           = "сложный_пароль_пользователя_de
 
 ## Запуск развертывания
 
+# Предварительно накатить пакеты
+
+```bash
+wget https://github.com/opentofu/opentofu/releases/download/v1.10.6/tofu_1.10.6_amd64.deb
+sudo dpkg -i tofu_1.10.6_amd64.deb
+tofu --version
+```
+*Это опен тофу аналог тераформа*
+
+```bash
+wget -O- https://apt.releases.hashicorp.com/gpg | sudo gpg --dearmor -o /usr/share/keyrings/hashicorp-archive-keyring.gpg
+echo "deb [signed-by=/usr/share/keyrings/hashicorp-archive-keyring.gpg] https://apt.releases.hashicorp.com $(lsb_release -cs) main" | sudo tee /etc/apt/sources.list.d/hashicorp.list
+sudo apt install terraform
+```
+*Это Тераформ*
+
+
+```bash
+mkdir -p ~/.terraform.d/plugins/registry.opentofu.org/bpg/proxmox/0.66.3/linux_amd64
+cd /tmp
+wget https://github.com/bpg/terraform-provider-proxmox/releases/download/v0.66.3/terraform-provider-proxmox_0.66.3_linux_amd64.zip
+unzip terraform-provider-proxmox_0.66.3_linux_amd64.zip -d ~/.terraform.d/plugins/registry.opentofu.org/bpg/proxmox/0.66.3/linux_amd64/
+```
+*Это установка провайдера*
+
+
 1. **Инициализация (скачивание плагина Proxmox):**
    ```bash
    terraform init
+   ```
+   ```bash
+   tofu init
    ```
    *Ожидаемый результат:* `Terraform has been successfully initialized!`
 
@@ -56,11 +85,17 @@ vm_password           = "сложный_пароль_пользователя_de
    ```bash
    terraform plan
    ```
+   ```bash
+   tofu plan
+   ```
    *Ожидаемый результат:* `Plan: 3 to add, 0 to change, 0 to destroy.` (1 образ + 1 сниппет + 1 ВМ).
 
 3. **Развертывание сервера:**
    ```bash
    terraform apply
+   ```
+   ```bash
+   tofu apply
    ```
    *Terraform спросит подтверждение*
 
